@@ -50,3 +50,7 @@ build/
 tmp/
 *.tmp
 *.temp
+
+# Personal Instagram exports
+data_keep_out_of_git/
+*.zip

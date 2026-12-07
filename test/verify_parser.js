@@ -135,6 +135,19 @@ assert.deepStrictEqual([...res2.following.keys()], ['dave']);
 assert.deepStrictEqual([...res2.followers.keys()], ['alice']);
 const res2b = await importFiles([{ path: 'requests.json', file: new Blob([JSON.stringify({ relationships_follow_requests_received: [igItem('gina')] })]) }]);
 assert.deepStrictEqual([...res2b.received.keys()], ['gina']);
+
+// Late-2026 label_values format (pending_follow_requests.json is a bare array)
+const labelItem = (u, ts = 1796616877, url = '') => ({ timestamp: ts, media: [], label_values: [
+  { label: 'URL', value: url }, { label: 'Name', value: 'Some Name' }, { label: 'Username', value: u },
+] });
+const res2c = await importFiles([
+  { path: 'export/connections/followers_and_following/pending_follow_requests.json', file: new Blob([JSON.stringify([labelItem('frank'), labelItem('Gina.B', 1700000000, 'https://www.instagram.com/gina.b')])]) },
+]);
+assert.deepStrictEqual([...res2c.pending.keys()], ['frank', 'gina.b']);
+assert.strictEqual(res2c.pending.get('frank'), 1796616877, 'Keeps top-level timestamp');
+assert.ok(!res2c.followers, 'Label lists are never treated as followers');
+const res2d = await importFiles([{ path: 'renamed.json', file: new Blob([JSON.stringify([labelItem('ivy')])]) }]);
+assert.ok(!res2d.followers && !res2d.pending, 'Unnamed label list is not guessed');
 console.log('✓ importFiles: renamed loose files detected by content');
 
 // 8. Folder drop: only plausible files are read, media is skipped

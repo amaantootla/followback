@@ -41,11 +41,25 @@ function extractRecord(item) {
     username = normalizeUsername(sld.value) || normalizeUsername(sld.href);
   }
   if (!username) username = normalizeUsername(item.title);
+  if (!username && Array.isArray(item.label_values)) username = usernameFromLabels(item.label_values);
   if (!username) username = normalizeUsername(item.username) || normalizeUsername(item.value) || normalizeUsername(item.href);
   if (ts === null && typeof item.timestamp === 'number') ts = item.timestamp;
 
   return username ? { username, ts } : null;
 }
+
+/**
+ * Newer exports (late 2026) write some files, e.g. pending_follow_requests.json, as
+ * [{ timestamp, label_values: [{ label: 'URL' }, { label: 'Name' }, { label: 'Username', value }] }].
+ */
+function usernameFromLabels(labels) {
+  const get = (name) => labels.find((l) => l && typeof l.label === 'string' && l.label.toLowerCase() === name);
+  const user = get('username');
+  const url = get('url');
+  return normalizeUsername(user?.value) || normalizeUsername(url?.value) || normalizeUsername(url?.href);
+}
+
+const isLabelItem = (item) => Boolean(item) && Array.isArray(item.label_values);
 
 function recordsToMap(items) {
   const out = new Map();
@@ -114,7 +128,8 @@ export function parseHtmlProfiles(html) {
  * Returns one of: 'followers' | 'following' | 'pending' | 'received' | 'connections' | 'array' | null
  */
 export function detectJsonKind(json) {
-  if (Array.isArray(json)) return 'array';
+  // label_values lists (pending / recent requests) can't be told apart by content; trust the filename.
+  if (Array.isArray(json)) return isLabelItem(json[0]) ? null : 'array';
   if (!json || typeof json !== 'object') return null;
   if (Array.isArray(json.relationships_followers)) return 'followers';
   if (Array.isArray(json.relationships_following)) return 'following';
