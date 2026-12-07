@@ -5,15 +5,21 @@
 
 import { isZip, listZipEntries, readZipEntryText } from './zip.js';
 import {
-  parseFollowers, parseFollowing, parsePending, parseHtmlProfiles, parseConnections, detectJsonKind,
+  parseFollowers, parseFollowing, parsePending, parseReceived, parseHtmlProfiles, parseConnections, detectJsonKind,
 } from './parser.js';
 
 const NAME_RULES = [
   [/^followers(_\d+)?\.(json|html?)$/i, 'followers'],
   [/^following\.(json|html?)$/i, 'following'],
   [/^pending_follow_requests\.(json|html?)$/i, 'pending'],
+  // "follow_requests_you've_received" — the apostrophe may be straight, curly or stripped.
+  [/^follow_requests_you\W?ve_received\.(json|html?)$/i, 'received'],
   [/^connections\.json$/i, 'connections'],
 ];
+
+const PARSERS = {
+  followers: parseFollowers, following: parseFollowing, pending: parsePending, received: parseReceived,
+};
 
 const MAX_SNIFF_BYTES = 50 * 1024 * 1024;
 
@@ -75,8 +81,7 @@ export function parseExportText(path, text, nameKind) {
   else if (contentKind === 'array') kind = 'followers'; // followers_N.json is the only bare-array file
 
   if (!kind) return [];
-  const parse = kind === 'followers' ? parseFollowers : kind === 'following' ? parseFollowing : parsePending;
-  return [{ kind, map: parse(json), guessed: !nameKind && contentKind === 'array' }];
+  return [{ kind, map: PARSERS[kind](json), guessed: !nameKind && contentKind === 'array' }];
 }
 
 /**
@@ -125,14 +130,14 @@ export function filesFromInput(fileList) {
 /**
  * Main entry point. Returns:
  * {
- *   followers: Map | null, following: Map | null, pending: Map | null,
+ *   followers: Map | null, following: Map | null, pending: Map | null, received: Map | null,
  *   sources: [{ path, kind, count, guessed }],
  *   errors: [string],
  * }
  * A kind is null when nothing for it was found in this batch.
  */
 export async function importFiles(items, onProgress = () => {}) {
-  const result = { followers: null, following: null, pending: null, sources: [], errors: [] };
+  const result = { followers: null, following: null, pending: null, received: null, sources: [], errors: [] };
 
   const add = (path, parsed) => {
     for (const { kind, map, guessed } of parsed) {

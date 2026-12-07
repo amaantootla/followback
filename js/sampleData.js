@@ -23,15 +23,17 @@ export function buildDemoData() {
   const followers = new Map();
   const following = new Map();
   const pending = new Map();
+  const received = new Map();
   for (const name of names) {
     const r = rand();
     const ts = now - Math.floor(rand() * 4 * year);
     if (r < 0.62) { followers.set(name, Math.min(now, ts + Math.floor(rand() * 3600 * 24 * 30))); following.set(name, ts); }
     else if (r < 0.82) following.set(name, ts);
-    else if (r < 0.97) followers.set(name, ts);
-    else pending.set(name, now - Math.floor(rand() * 0.3 * year));
+    else if (r < 0.95) followers.set(name, ts);
+    else if (r < 0.975) pending.set(name, now - Math.floor(rand() * 0.3 * year));
+    else received.set(name, now - Math.floor(rand() * 0.2 * year));
   }
-  return { followers, following, pending };
+  return { followers, following, pending, received };
 }
 
 export const SAMPLE_FOLLOWERS_JSON = [

@@ -91,22 +91,33 @@
       <div id="notice" class="notice" role="note" hidden></div>
 
       <div class="tabs" role="tablist" aria-label="Lists">
-        <button class="tab" role="tab" type="button" id="tab-notFollowingBack" data-tab="notFollowingBack" aria-controls="list">
-          <span class="tab-count" data-count="notFollowingBack">0</span>
-          <span class="tab-label">Don’t follow you back</span>
-        </button>
-        <button class="tab" role="tab" type="button" id="tab-notFollowedBack" data-tab="notFollowedBack" aria-controls="list">
-          <span class="tab-count" data-count="notFollowedBack">0</span>
-          <span class="tab-label">You don’t follow back</span>
-        </button>
-        <button class="tab" role="tab" type="button" id="tab-mutuals" data-tab="mutuals" aria-controls="list">
-          <span class="tab-count" data-count="mutuals">0</span>
-          <span class="tab-label">Mutuals</span>
-        </button>
-        <button class="tab" role="tab" type="button" id="tab-pending" data-tab="pending" aria-controls="list" hidden>
-          <span class="tab-count" data-count="pending">0</span>
-          <span class="tab-label">Pending requests</span>
-        </button>
+        <div class="tab-row" role="presentation">
+          <button class="tab" role="tab" type="button" id="tab-notFollowingBack" data-tab="notFollowingBack" aria-controls="list">
+            <span class="tab-count" data-count="notFollowingBack">0</span>
+            <span class="tab-label">Don’t follow you back</span>
+          </button>
+          <button class="tab" role="tab" type="button" id="tab-notFollowedBack" data-tab="notFollowedBack" aria-controls="list">
+            <span class="tab-count" data-count="notFollowedBack">0</span>
+            <span class="tab-label">You don’t follow back</span>
+          </button>
+          <button class="tab" role="tab" type="button" id="tab-mutuals" data-tab="mutuals" aria-controls="list">
+            <span class="tab-count" data-count="mutuals">0</span>
+            <span class="tab-label">Mutuals</span>
+          </button>
+        </div>
+        <div class="tab-group" role="presentation">
+          <span class="tab-group-label" aria-hidden="true">Pending requests</span>
+          <div class="tab-row tab-row-compact" role="presentation">
+            <button class="tab" role="tab" type="button" id="tab-pending" data-tab="pending" aria-controls="list">
+              <span class="tab-count" data-count="pending">0</span>
+              <span class="tab-label">Requests you sent</span>
+            </button>
+            <button class="tab" role="tab" type="button" id="tab-received" data-tab="received" aria-controls="list">
+              <span class="tab-count" data-count="received">0</span>
+              <span class="tab-label">Requests you received</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <div class="panel">

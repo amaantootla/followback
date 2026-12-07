@@ -52,7 +52,9 @@ assert.strictEqual(kindFromName('following.json'), 'following');
 assert.strictEqual(kindFromName('following.html'), 'following');
 assert.strictEqual(kindFromName('following_hashtags.json'), null);
 assert.strictEqual(kindFromName('close_friends.json'), null);
-assert.strictEqual(kindFromName('follow_requests_you\'ve_received.json'), null);
+assert.strictEqual(kindFromName('follow_requests_you\'ve_received.json'), 'received');
+assert.strictEqual(kindFromName('follow_requests_you’ve_received.html'), 'received');
+assert.strictEqual(kindFromName('recent_follow_requests.json'), null);
 assert.strictEqual(kindFromName('pending_follow_requests.json'), 'pending');
 console.log('✓ kindFromName');
 
@@ -106,17 +108,20 @@ const exportZip = makeZip({
   'connections/followers_and_following/following_hashtags.json': { relationships_following_hashtags: [igFollowingItem('photography')] },
   'connections/followers_and_following/close_friends.json': { relationships_close_friends: [igItem('zed')] },
   'connections/followers_and_following/pending_follow_requests.json': { relationships_follow_requests_sent: [igItem('frank')] },
+  "connections/followers_and_following/follow_requests_you've_received.json": { relationships_follow_requests_received: [igItem('gina'), igItem('hank')] },
+  'connections/followers_and_following/recent_follow_requests.json': { relationships_permanent_follow_requests: [igItem('ivy')] },
   '__MACOSX/connections/followers_and_following/._following.json': 'garbage',
   'media/posts/202401/photo.jpg': 'not really a jpg',
 });
 const entries = await listZipEntries(exportZip);
-assert.strictEqual(entries.length, 8);
+assert.strictEqual(entries.length, 10);
 
 const res = await importFiles([{ path: 'instagram-me-2026-11-16.zip', file: exportZip }]);
 assert.deepStrictEqual(res.errors, []);
 assert.deepStrictEqual([...res.followers.keys()].sort(), ['alice', 'bob', 'carol'], 'Merges followers_1 + followers_2');
 assert.deepStrictEqual([...res.following.keys()].sort(), ['alice', 'dave', 'erin'], 'Ignores following_hashtags');
 assert.deepStrictEqual([...res.pending.keys()], ['frank']);
+assert.deepStrictEqual([...res.received.keys()], ['gina', 'hank'], 'Reads received requests, ignores recent_follow_requests');
 console.log('✓ importFiles: full export zip');
 
 // 7. Loose files with wrong/renamed names are classified by content
@@ -128,6 +133,8 @@ const res2 = await importFiles([
 ]);
 assert.deepStrictEqual([...res2.following.keys()], ['dave']);
 assert.deepStrictEqual([...res2.followers.keys()], ['alice']);
+const res2b = await importFiles([{ path: 'requests.json', file: new Blob([JSON.stringify({ relationships_follow_requests_received: [igItem('gina')] })]) }]);
+assert.deepStrictEqual([...res2b.received.keys()], ['gina']);
 console.log('✓ importFiles: renamed loose files detected by content');
 
 // 8. Folder drop: only plausible files are read, media is skipped
@@ -156,6 +163,7 @@ console.log('✓ importFiles: unrelated zip');
 // 11. Demo data is deterministic and non-trivial
 const demo = buildDemoData();
 assert.ok(demo.followers.size > 100 && demo.following.size > 100);
+assert.ok(demo.pending.size > 0 && demo.received.size > 0);
 assert.deepStrictEqual([...buildDemoData().following.keys()], [...demo.following.keys()]);
 console.log('✓ buildDemoData');
 

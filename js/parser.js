@@ -92,6 +92,11 @@ export function parsePending(json) {
   return recordsToMap(pickArray(json, ['relationships_follow_requests_sent']));
 }
 
+/** Requests other people sent you (private accounts) that you haven't answered. */
+export function parseReceived(json) {
+  return recordsToMap(pickArray(json, ['relationships_follow_requests_received']));
+}
+
 /** Pulls every Instagram profile link out of an HTML export page. */
 export function parseHtmlProfiles(html) {
   const out = new Map();
@@ -106,7 +111,7 @@ export function parseHtmlProfiles(html) {
 
 /**
  * Looks at a parsed JSON export file and says what it contains.
- * Returns one of: 'followers' | 'following' | 'pending' | 'connections' | 'array' | null
+ * Returns one of: 'followers' | 'following' | 'pending' | 'received' | 'connections' | 'array' | null
  */
 export function detectJsonKind(json) {
   if (Array.isArray(json)) return 'array';
@@ -114,6 +119,7 @@ export function detectJsonKind(json) {
   if (Array.isArray(json.relationships_followers)) return 'followers';
   if (Array.isArray(json.relationships_following)) return 'following';
   if (Array.isArray(json.relationships_follow_requests_sent)) return 'pending';
+  if (Array.isArray(json.relationships_follow_requests_received)) return 'received';
   if (isPlainObject(json.followers) && isPlainObject(json.following)) return 'connections';
   return null;
 }

@@ -4,7 +4,7 @@ import { buildDemoData } from './sampleData.js';
 
 const PAGE_SIZE = 300;
 const OPENED_KEY = 'followback:opened';
-const KINDS = ['followers', 'following', 'pending'];
+const KINDS = ['followers', 'following', 'pending', 'received'];
 
 const TABS = {
   notFollowingBack: {
@@ -24,8 +24,13 @@ const TABS = {
   },
   pending: {
     desc: 'Follow requests you sent that haven’t been accepted yet',
-    empty: 'No pending requests.',
+    empty: 'No pending requests you sent were found in this export.',
     dateFrom: 'pending', datePrefix: 'Requested',
+  },
+  received: {
+    desc: 'People who asked to follow you and are waiting for you to accept',
+    empty: 'No follow requests waiting for you in this export.',
+    dateFrom: 'received', datePrefix: 'Requested',
   },
 };
 
@@ -34,7 +39,8 @@ const state = {
   followers: null,
   following: null,
   pending: null,
-  sources: { followers: [], following: [], pending: [] },
+  received: null,
+  sources: { followers: [], following: [], pending: [], received: [] },
   isDemo: false,
   comparison: null,
   tab: 'notFollowingBack',
@@ -135,7 +141,7 @@ function loadDemo() {
   const demo = buildDemoData();
   clearData();
   Object.assign(state, demo, { isDemo: true });
-  state.sources = { followers: ['sample'], following: ['sample'], pending: ['sample'] };
+  state.sources = Object.fromEntries(KINDS.map((k) => [k, ['sample']]));
   onDataChanged();
 }
 
@@ -154,8 +160,9 @@ function onDataChanged() {
   const ready = Boolean(state.followers && state.following);
   if (ready) {
     state.comparison = compareRelationshipSets(state.followers, state.following);
-    state.comparison.lists.pending = [...(state.pending?.keys() || [])].sort((a, b) => a.localeCompare(b));
-    if (state.tab === 'pending' && !state.comparison.lists.pending.length) state.tab = 'notFollowingBack';
+    for (const k of ['pending', 'received']) {
+      state.comparison.lists[k] = [...(state[k]?.keys() || [])].sort((a, b) => a.localeCompare(b));
+    }
     state.limit = PAGE_SIZE;
     showView('results');
     renderResults();
@@ -215,7 +222,6 @@ function renderResults() {
   for (const tab of el.tabs) {
     const key = tab.dataset.tab;
     tab.querySelector('.tab-count').textContent = num(lists[key].length);
-    if (key === 'pending') tab.hidden = lists.pending.length === 0;
     const selected = key === state.tab;
     tab.setAttribute('aria-selected', String(selected));
     tab.tabIndex = selected ? 0 : -1;
@@ -389,7 +395,7 @@ function downloadCsv() {
   const blob = new Blob([[header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  const slug = { notFollowingBack: 'dont-follow-back', notFollowedBack: 'you-dont-follow-back', mutuals: 'mutuals', pending: 'pending-requests' }[state.tab];
+  const slug = { notFollowingBack: 'dont-follow-back', notFollowedBack: 'you-dont-follow-back', mutuals: 'mutuals', pending: 'requests-sent', received: 'requests-received' }[state.tab];
   a.href = url;
   a.download = `instagram-${slug}-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.append(a);
